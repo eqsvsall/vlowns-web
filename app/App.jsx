@@ -169,6 +169,15 @@ export default function App() {
   const go = (p) => { if (p !== page) snd('crackle', 1); location.hash = '#/' + p; };
   const ask = (msg, yes) => new Promise((resolve) => setConfirm({ msg, yes, resolve }));
   const answer = (v) => { const c = confirm; setConfirm(null); c && c.resolve(v); };
+  /* tombol back di app: tutup modal -> balik ke home -> baru keluar */
+  const backRef = useRef(null);
+  backRef.current = () => {
+    if (confirm) { answer(false); return true; }
+    if (preview) { setPreview(null); return true; }
+    if (page !== 'home') { location.hash = '#/home'; return true; }
+    return false;
+  };
+  useEffect(() => { window.__vl = { ...(window.__vl || {}), back: () => backRef.current() }; }, []);
 
   /* ---- analyze ---- */
   async function analyze(raw) {
