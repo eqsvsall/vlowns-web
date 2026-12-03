@@ -1,6 +1,5 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Splash from './Splash.jsx';
 import VLogo from './VLogo.jsx';
 import {
   PLATFORMS, prettyPlatform, extractUrl, detectPlatformFor, LANGS, setLang, t, store, KH, KS, DEFAULTS,
@@ -22,8 +21,8 @@ function loadScript(src) {
 }
 
 /* ---------- gerak: gsap + scrolltrigger + lenis ---------- */
-const M = { lenis: null, libs: null };
-async function motion(page) {
+const M = { lenis: null, libs: null, hover: false };
+async function motion() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   try {
     if (!M.libs) {
@@ -31,32 +30,57 @@ async function motion(page) {
       const gsap = g.gsap || g.default; const ScrollTrigger = st.ScrollTrigger || st.default; const Lenis = lz.default || lz.Lenis;
       gsap.registerPlugin(ScrollTrigger);
       M.libs = { gsap, ScrollTrigger };
-      M.lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
+      M.lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
       M.lenis.on('scroll', ScrollTrigger.update);
       gsap.ticker.add((time) => M.lenis.raf(time * 1000));
       gsap.ticker.lagSmoothing(0);
+      // marquee miring mengikuti kecepatan scroll
+      ScrollTrigger.create({ onUpdate: (self) => { const sk = document.querySelector('.marq .sk'); if (sk) gsap.to(sk, { skewX: gsap.utils.clamp(-9, 9, self.getVelocity() / -260), duration: 0.35, ease: 'power3.out', overwrite: 'auto' }); } });
+      // hover: angkat dan miring sedikit, kembali membal
+      if (matchMedia('(hover: hover)').matches) {
+        const sel = '.pv,.plat,.hi,.soc,.opt,.card.start';
+        document.addEventListener('pointerover', (e) => {
+          const el = e.target.closest && e.target.closest(sel); if (!el || el.contains(e.relatedTarget)) return;
+          gsap.to(el, { y: -6, rotate: el.matches('.pv') ? -0.9 : -0.5, duration: 0.35, ease: 'power3.out', overwrite: 'auto' });
+        });
+        document.addEventListener('pointerout', (e) => {
+          const el = e.target.closest && e.target.closest(sel); if (!el || el.contains(e.relatedTarget)) return;
+          gsap.to(el, { y: 0, rotate: 0, duration: 0.7, ease: 'elastic.out(1, 0.55)', overwrite: 'auto' });
+        });
+      }
     }
     const { gsap, ScrollTrigger } = M.libs;
-    ScrollTrigger.getAll().forEach((k) => k.kill());
-    document.querySelectorAll('.rise,.wi,.line,.par').forEach((e) => gsap.set(e, { clearProps: 'all' }));
+    // bersihkan trigger lama (elemen halaman sebelumnya sudah hilang)
+    ScrollTrigger.getAll().forEach((k) => { if (k.vars && k.vars.id !== 'vel' && k.trigger) k.kill(); });
 
-    // judul muncul per kata
-    document.querySelectorAll('.split').forEach((h) => {
-      gsap.from(h.querySelectorAll('.wi'), { yPercent: 115, rotate: 5, duration: 0.9, ease: 'power4.out', stagger: 0.09, scrollTrigger: { trigger: h, start: 'top 90%', once: true } });
+    // judul muncul per kata saat di-scroll
+    const splits = [...document.querySelectorAll('.split:not([data-done])')];
+    splits.forEach((h) => {
+      const wi = h.querySelectorAll('.wi');
+      gsap.set(wi, { yPercent: 118, rotate: 6 });
+      ScrollTrigger.create({ trigger: h, start: 'top 92%', once: true, onEnter: () => { h.dataset.done = '1'; gsap.to(wi, { yPercent: 0, rotate: 0, duration: 0.95, ease: 'power4.out', stagger: 0.09, overwrite: 'auto' }); } });
     });
-    // judul hero
-    const lines = document.querySelectorAll('.hero .line');
-    if (lines.length) gsap.from(lines, { y: 60, opacity: 0, rotate: 3, duration: 1, ease: 'power4.out', stagger: 0.14, delay: 0.1 });
+    if (splits.length) setTimeout(() => splits.filter((h) => !h.dataset.done).forEach((h) => gsap.to(h.querySelectorAll('.wi'), { yPercent: 0, rotate: 0, duration: 0.4 })), 6000);
+    // judul hero: baris masuk berurutan
+    const lines = document.querySelectorAll('.hero .line:not([data-done])');
+    lines.forEach((l) => { l.dataset.done = '1'; });
+    if (lines.length) gsap.from(lines, { y: 70, opacity: 0, rotate: 4, duration: 1.05, ease: 'power4.out', stagger: 0.14, delay: 0.1 });
     // kartu masuk
-    const rise = gsap.utils.toArray('.rise');
+    const rise = gsap.utils.toArray('.rise:not([data-done])');
     if (rise.length) {
-      gsap.set(rise, { opacity: 0, y: 42, scale: 0.97 });
-      ScrollTrigger.batch(rise, { start: 'top 92%', once: true, onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, scale: 1, duration: 0.8, stagger: 0.12, ease: 'power3.out', overwrite: true }) });
-      setTimeout(() => gsap.to(rise, { opacity: 1, y: 0, scale: 1, duration: 0.4 }), 5000);
+      gsap.set(rise, { opacity: 0, y: 46, scale: 0.96 });
+      ScrollTrigger.batch(rise, { start: 'top 93%', once: true, onEnter: (els) => { els.forEach((x) => { x.dataset.done = '1'; }); gsap.to(els, { opacity: 1, y: 0, scale: 1, duration: 0.85, stagger: 0.12, ease: 'power3.out', overwrite: 'auto' }); } });
+      setTimeout(() => { const left = rise.filter((x) => !x.dataset.done); if (left.length) gsap.to(left, { opacity: 1, y: 0, scale: 1, duration: 0.4 }); }, 5000);
     }
-    // parallax
-    const par = gsap.utils.toArray('.par');
-    if (par.length) gsap.to(par, { yPercent: (i) => -45 - i * 35, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+    // parallax: tiap bentuk punya kecepatan sendiri
+    gsap.utils.toArray('.par').forEach((el, i) => {
+      gsap.to(el, { yPercent: -(60 + (i % 3) * 45) * (i % 2 ? -0.6 : 1), rotate: (i % 2 ? -1 : 1) * 25, ease: 'none', scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
+    });
+    const dv = document.querySelector('.dev video');
+    if (dv) gsap.fromTo(dv, { yPercent: -9, scale: 1.2 }, { yPercent: 9, scale: 1.2, ease: 'none', scrollTrigger: { trigger: '.dev', start: 'top bottom', end: 'bottom top', scrub: true } });
+    // marquee geser sedikit saat scroll
+    const mq = document.querySelector('.marq .track');
+    if (mq) gsap.fromTo(mq, { x: 0 }, { x: -120, ease: 'none', scrollTrigger: { trigger: '.marq', start: 'top bottom', end: 'bottom top', scrub: true } });
     ScrollTrigger.refresh();
   } catch (e) { /* tanpa animasi: halaman tetap tampil biasa */ }
 }
@@ -90,8 +114,6 @@ const Ic = {
 };
 
 export default function App() {
-  const [splash, setSplash] = useState(false);
-  const [ready, setReady] = useState(false);
   const [page, setPage] = useState('home');
   const [S, setS] = useState(DEFAULTS);
   const [H, setH] = useState([]);
@@ -125,10 +147,7 @@ export default function App() {
     const s = Object.assign({}, DEFAULTS, store.get(KS, {}));
     setS(s); setH(store.get(KH, []));
     setLang(s.lang).then(() => { tick((n) => n + 1); document.documentElement.lang = s.lang; document.documentElement.dir = s.lang === 'ar' ? 'rtl' : 'ltr'; });
-    let seen = false;
-    try { seen = sessionStorage.getItem('vlowns_splash') === '1'; } catch {}
-    if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) setSplash(true);
-    Promise.all(['button', 'progress', 'toast', 'checkbox', 'slider'].map((n) => loadScript(`/vendor/sakuga/${n}.js`))).then(() => setReady(true));
+    ['button', 'progress', 'toast', 'checkbox', 'slider'].forEach((n) => loadScript(`/vendor/sakuga/${n}.js`));
     import(/* webpackIgnore: true */ '/vendor/aura/aura-clash.js').then(() => {
       const A = window.AuraClash; if (A && A.sounds) A.sounds('/sounds/');
     }).catch(() => {});
@@ -142,7 +161,7 @@ export default function App() {
   }, []);
 
   useEffect(() => { if (window.AuraClash) window.AuraClash.muted = !S.sound; }, [S.sound]);
-  useEffect(() => { if (!splash) { const id = setTimeout(() => motion(page), 60); return () => clearTimeout(id); } }, [page, splash, !!res, H.length === 0]);
+  useEffect(() => { const id = setTimeout(() => motion(), 60); return () => clearTimeout(id); }, [page, !!res, H.length === 0]);
   useEffect(() => { toTop(); }, [page]);
 
   const saveS = (patch) => { const n = { ...Sr.current, ...patch }; setS(n); store.set(KS, n); };
@@ -246,8 +265,6 @@ export default function App() {
 
   return (
     <>
-      {splash && <Splash ready={ready} play={snd} onDone={() => { setSplash(false); try { sessionStorage.setItem('vlowns_splash', '1'); } catch {} }} />}
-
       <header className="top">
         <div className="hin">
           <div className="hlogo"><VLogo /></div>
@@ -325,10 +342,11 @@ export default function App() {
             </section>
 
             <div className="marq" aria-hidden="true">
-              <div className="track">{[...names, ...names, ...names, ...names].map((n, i) => <span key={i}>{n}</span>)}</div>
+              <div className="sk"><div className="track">{[...names, ...names, ...names, ...names].map((n, i) => <span key={i}>{n}</span>)}</div></div>
             </div>
 
             <section className="sec">
+              <span className="shape s4 par" /><span className="shape s5 par" />
               <Split text={t('privacy_h')} />
               <p className="lead" style={{ margin: '14px 0 0' }}>{t('privacy_p')}</p>
               <div className="chips">

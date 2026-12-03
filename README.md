@@ -17,4 +17,4 @@ gerak dengan GSAP + ScrollTrigger + Lenis, font Metal Mania.
 ## Catatan
 - Scraper bergantung pada situs pihak ketiga, jadi sebagian platform bisa berhenti bekerja kapan saja.
 - Unduhan lewat server memakai kuota bandwidth Vercel kamu. File lebih dari 150 MB diunduh langsung oleh browser tanpa progress.
-- Splash V hanya tampil sekali per sesi tab.
+- Animasi splash (logo V) sengaja tidak ada di website, nanti dipakai di aplikasi.
