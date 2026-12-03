@@ -195,6 +195,11 @@ export default function App() {
   async function pasteClip() {
     snd('crackle', 1);
     try {
+      if (window.VlownsApp) {
+        const x = await new Promise((ok1, rej) => { window.__vl = { ...(window.__vl || {}), paste: (v) => ok1(v) }; window.VlownsApp.postMessage(JSON.stringify({ type: 'paste' })); setTimeout(() => rej(new Error('timeout')), 4000); });
+        if (!x) return toast(t('clipboard_empty'));
+        const u = extractUrl(x); setUrl(u); if (/^https?:\/\//i.test(u)) analyze(u); return;
+      }
       const x = await navigator.clipboard.readText();
       if (!x) return toast(t('clipboard_empty'));
       const u = extractUrl(x); setUrl(u); if (/^https?:\/\//i.test(u)) analyze(u);
@@ -217,6 +222,18 @@ export default function App() {
     setBusyIdx(idx); setDlOn(true); progRef.current?.reset?.(); snd('dropImpact');
     let ok = false;
     try {
+      if (window.VlownsApp) {
+        const href = location.origin + dlHref(o);
+        await new Promise((ok2, rej) => {
+          window.__vl = { ...(window.__vl || {}),
+            progress: (p) => progRef.current?.set?.(p),
+            done: (good, msg) => (good ? ok2() : rej(new Error(msg || 'gagal'))) };
+          window.VlownsApp.postMessage(JSON.stringify({ type: 'download', url: href, kind: o.kind || o.type || '', title: res?.title || '' }));
+        });
+        ok = true; toast(t('st_done'));
+        progRef.current?.set?.(1); el?.done?.(); snd('levelUp', 2);
+        return true;
+      }
       const r = await fetch(dlHref(o));
       if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'HTTP ' + r.status); }
       const len = +r.headers.get('content-length') || 0;
