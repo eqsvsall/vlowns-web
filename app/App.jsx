@@ -8,7 +8,7 @@ import {
 
 const MAX_HISTORY = 60;
 const BIG = 150 * 1024 * 1024;
-const PAGES = ['home', 'history', 'settings'];
+const PAGES = ['home', 'tools', 'history', 'settings'];
 
 /* ---------- pemuat skrip ---------- */
 function loadScript(src) {
@@ -111,6 +111,7 @@ function SkSlider({ value, onChange, label }) {
 const Ic = {
   clock: <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></svg>,
   sliders: <svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" /></svg>,
+  tools: <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 1-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 1 5.4-5.4l-2.6 2.6-2-2z" /></svg>,
 };
 
 export default function App() {
@@ -128,6 +129,7 @@ export default function App() {
   const [preview, setPreview] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [compact, setCompact] = useState(false);
+  const [toolsOrigin, setToolsOrigin] = useState({ x: '50%', y: '100%' });
 
   const toastRef = useRef(null);
   const progRef = useRef(null);
@@ -167,6 +169,11 @@ export default function App() {
   const saveS = (patch) => { const n = { ...Sr.current, ...patch }; setS(n); store.set(KS, n); };
   const saveH = (n) => { setH(n); store.set(KH, n); };
   const go = (p) => { if (p !== page) snd('crackle', 1); location.hash = '#/' + p; };
+  const openTools = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setToolsOrigin({ x: r.left + r.width / 2 + 'px', y: r.top + r.height / 2 + 'px' });
+    go('tools');
+  };
   const ask = (msg, yes) => new Promise((resolve) => setConfirm({ msg, yes, resolve }));
   const answer = (v) => { const c = confirm; setConfirm(null); c && c.resolve(v); };
   /* tombol back di app: tutup modal -> balik ke home -> baru keluar */
@@ -391,6 +398,16 @@ export default function App() {
           </div>
         )}
 
+        {page === 'tools' && (
+          <div className="page tools-page" style={{ '--ox': toolsOrigin.x, '--oy': toolsOrigin.y }}>
+            <Split as="h1" text={t('nav_tools')} />
+            <p className="lead" style={{ marginBottom: 14 }}>{t('tools_desc')}</p>
+            <div className="toolsframe rise">
+              <iframe src="/tools/index.html" title={t('nav_tools')} loading="lazy" />
+            </div>
+          </div>
+        )}
+
         {page === 'history' && (
           <div className="page">
             <div className="hh">
@@ -480,7 +497,7 @@ export default function App() {
           <div className="brand"><div className="hlogo"><VLogo /></div><span className="brandname">Vlown&apos;s</span></div>
           <p>{t('footer')}</p>
           <div className="cols">
-            <div><h4>{t('explore')}</h4>{PAGES.map((p) => <button key={p} className="lk" onClick={() => go(p)}>{t(p === 'home' ? 'nav_home' : p === 'history' ? 'nav_history' : 'nav_settings')}</button>)}</div>
+            <div><h4>{t('explore')}</h4>{PAGES.map((p) => <button key={p} className="lk" onClick={() => go(p)}>{t(p === 'home' ? 'nav_home' : p === 'tools' ? 'nav_tools' : p === 'history' ? 'nav_history' : 'nav_settings')}</button>)}</div>
             <div><h4>{t('platform')}</h4>{['tiktok', 'instagram', 'youtube', 'twitter'].map((id) => <button key={id} className="lk" onClick={() => pickPlatform(id)}>{prettyPlatform(id)}</button>)}</div>
           </div>
           <small>{t('disclaimer')}</small>
@@ -490,6 +507,7 @@ export default function App() {
       <nav className={'dock' + (compact ? ' compact' : '')} aria-label="Navigasi utama">
         <div className="in">
           <button className={'tab' + (page === 'home' ? ' on' : '')} onClick={() => go('home')}><VLogo ink="currentColor" a="transparent" b="transparent" /><span className="l">{t('nav_home')}</span></button>
+          <button className={'tab' + (page === 'tools' ? ' on' : '')} onClick={openTools}>{Ic.tools}<span className="l">{t('nav_tools')}</span></button>
           <button className={'tab' + (page === 'history' ? ' on' : '')} onClick={() => go('history')}>{Ic.clock}<span className="l">{t('nav_history')}</span>{H.length > 0 && <span className="n">{H.length > 99 ? '99+' : H.length}</span>}</button>
           <button className={'tab' + (page === 'settings' ? ' on' : '')} onClick={() => go('settings')}>{Ic.sliders}<span className="l">{t('nav_settings')}</span></button>
         </div>
